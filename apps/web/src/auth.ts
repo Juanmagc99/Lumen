@@ -59,12 +59,13 @@ function openLogin(message: string): void {
 }
 
 function openPanel(title: string): [HTMLDialogElement, HTMLElement] {
+  const returnFocus = document.querySelector<HTMLButtonElement>("#account-trigger");
   const panel = document.createElement("dialog"); panel.className = "auth-dialog";
   panel.setAttribute("aria-label", title);
   const body = document.createElement("div"); body.className = "auth-form";
   const heading = document.createElement("h2"); heading.textContent = title;
   const close = button("Close", () => { panel.close(); panel.remove(); });
-  body.append(heading, close); panel.append(body); document.body.append(panel); panel.addEventListener("close", () => panel.remove()); panel.showModal();
+  body.append(heading, close); panel.append(body); document.body.append(panel); panel.addEventListener("close", () => { panel.remove(); returnFocus?.focus(); }); panel.showModal();
   return [panel, body];
 }
 
@@ -118,7 +119,9 @@ export function renderUsers(body: HTMLElement): void {
       const [resetLabel, resetPassword] = field(`New password for ${user.username}`, "password", "new-password"); resetPassword.minLength = 12;
       const resetButton = document.createElement("button"); resetButton.type = "submit"; resetButton.textContent = "Reset password";
       reset.append(resetLabel, resetButton); reset.addEventListener("submit", event => { event.preventDefault(); void change({ password: resetPassword.value }).then(() => { resetPassword.value = ""; }); });
-      row.append(label, button(user.active ? "Deactivate" : "Activate", () => { void change({ active: !user.active }); }), button(user.role === "operator" ? "Make administrator" : "Make operator", () => { void change({ role: user.role === "operator" ? "administrator" : "operator" }); }), reset); list.append(row);
+      const activeButton = button(user.active ? "Deactivate" : "Activate", () => { void change({ active: !user.active }); });
+      if (user.active) activeButton.classList.add("destructive-action");
+      row.append(label, activeButton, button(user.role === "operator" ? "Make administrator" : "Make operator", () => { void change({ role: user.role === "operator" ? "administrator" : "operator" }); }), reset); list.append(row);
     }
   }
   form.addEventListener("submit", async event => {
